@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>水よう液クイズ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#173a5e;
+    --ink-soft:#4a6b8a;
+    --paper:#eef5fb;
+    --card:#ffffff;
+    --line:#cfe0ee;
+    --blue:#2e7bc4;
+    --blue-d:#1c5c9e;
+    --acid:#e86a97;
+    --neutral:#9cbb3f;
+    --alkali:#4f8fdd;
+    --gold:#f4b23e;
+    --ok:#2fa36b;
+    --ng:#e5604d;
+    --wood:#d7a86e;
+    --wood-d:#b9854c;
+    --shadow:0 6px 18px rgba(23,58,94,.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Zen Kaku Gothic New',system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.6)),
+      repeating-linear-gradient(0deg,transparent 0 27px,#d8e7f3 27px 28px),
+      repeating-linear-gradient(90deg,transparent 0 27px,#d8e7f3 27px 28px),
+      var(--paper);
+    line-height:1.6;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:18px 16px 60px;}
+
+  /* ---------- tabs ---------- */
+  .tabs{display:flex;gap:8px;justify-content:center;margin:4px 0 18px;flex-wrap:wrap;}
+  .tab{
+    font-family:'Zen Maru Gothic',sans-serif;font-weight:700;font-size:16px;cursor:pointer;
+    background:#e2eefb;color:var(--blue-d);border:2px solid var(--line);border-bottom:none;
+    border-radius:16px 16px 0 0;padding:11px 22px;box-shadow:var(--shadow);
+    transition:background .12s ease,color .12s ease,transform .12s ease;
+  }
+  .tab:hover{transform:translateY(-1px);}
+  .tab.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+  .tab:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+  .tab .ic{margin-right:6px;}
+
+  .panel{display:none;}
+  .panel.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  /* ---------- header ---------- */
+  header{text-align:center;margin-bottom:14px;}
+  h1{
+    font-family:'Zen Maru Gothic',sans-serif;font-weight:900;
+    font-size:clamp(24px,5.5vw,38px);margin:2px 0 4px;color:var(--blue-d);letter-spacing:.02em;
+  }
+  h1 .drop{color:var(--gold);}
+  .lead{font-size:15px;color:var(--ink-soft);margin:0 auto;max-width:640px;}
+  .steps{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 4px;font-size:13px;font-weight:700;color:var(--blue-d);}
+  .steps span{background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px 14px;box-shadow:var(--shadow);}
+  .steps span b{color:var(--gold);}
+
+  /* ---------- rack ---------- */
+  .rack-card{background:var(--card);border:2px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:14px 8px 6px;margin:16px 0;}
+  .rack{width:100%;height:auto;display:block;}
+
+  /* ---------- tests ---------- */
+  .section-title{font-family:'Zen Maru Gothic',sans-serif;font-weight:700;font-size:18px;color:var(--blue-d);display:flex;align-items:center;gap:8px;margin:22px 0 10px;}
+  .section-title .num{background:var(--blue);color:#fff;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex:none;}
+  .tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+  .test-btn{display:flex;align-items:center;gap:10px;cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;text-align:left;font-family:inherit;font-size:15px;font-weight:700;color:var(--ink);box-shadow:var(--shadow);transition:transform .12s ease,border-color .12s ease,background .12s ease;}
+  .test-btn:hover{transform:translateY(-2px);border-color:var(--blue);}
+  .test-btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+  .test-btn .ic{font-size:24px;flex:none;width:30px;text-align:center;}
+  .test-btn .sub{display:block;font-size:11.5px;font-weight:500;color:var(--ink-soft);}
+  .test-btn.done{background:#eaf3fb;border-color:var(--blue);}
+  .test-btn.done .ic::after{content:" ✓";color:var(--ok);font-size:16px;}
+
+  /* ---------- results table ---------- */
+  .table-card{background:var(--card);border:2px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:6px;margin-top:12px;overflow-x:auto;}
+  table{border-collapse:collapse;width:100%;min-width:560px;}
+  th,td{border:1px solid var(--line);padding:8px 6px;text-align:center;font-size:13.5px;vertical-align:middle;}
+  thead th{background:#eaf3fb;color:var(--blue-d);font-weight:700;font-size:14px;}
+  tbody th{background:#f5faff;color:var(--ink);font-weight:700;text-align:left;padding-left:12px;white-space:nowrap;}
+  tbody th .ic{margin-right:5px;}
+  td .cell{min-height:22px;color:var(--ink);}
+  td.empty .cell{color:#b9cbdc;font-weight:700;}
+  .bubbles-tag{color:var(--blue-d);font-weight:700;}
+  .solid-chip{display:inline-block;background:#fff;border:1px solid #d9d2c4;color:#7a6a4f;border-radius:6px;padding:1px 7px;font-weight:700;}
+  .smell-yes{color:var(--acid);font-weight:700;}
+  .milky{color:#7a86a8;font-weight:700;}
+  .lit{display:flex;flex-direction:column;gap:3px;align-items:center;}
+  .lit .row{display:flex;gap:4px;align-items:center;}
+  .strip{width:26px;height:12px;border-radius:2px;border:1px solid rgba(0,0,0,.12);}
+  .lit .tag{font-size:11px;font-weight:700;border-radius:5px;padding:0 6px;margin-top:2px;}
+  .tag.acid{background:#fbe1eb;color:#c23c6c;}
+  .tag.neutral{background:#eef4d8;color:#6f8a1f;}
+  .tag.alkali{background:#e0edfb;color:#2f6cb5;}
+
+  /* ---------- answers ---------- */
+  .answer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:10px;}
+  .ans-card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow);text-align:center;}
+  .ans-card .lbl{font-family:'Zen Maru Gothic';font-weight:700;color:var(--blue-d);font-size:15px;margin-bottom:8px;}
+  select{width:100%;font-family:inherit;font-size:15px;font-weight:700;color:var(--ink);padding:9px 8px;border:2px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;}
+  select:focus-visible{outline:3px solid var(--gold);outline-offset:1px;}
+  .ans-card.correct{border-color:var(--ok);background:#effaf3;}
+  .ans-card.wrong{border-color:var(--ng);background:#fdf0ee;}
+  .mark{font-size:22px;font-weight:900;height:26px;margin-top:6px;}
+  .mark.ok{color:var(--ok);}
+  .mark.ng{color:var(--ng);}
+
+  /* ---------- shared buttons ---------- */
+  .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px;}
+  .btn{font-family:'Zen Maru Gothic',sans-serif;font-weight:700;font-size:17px;cursor:pointer;border:none;border-radius:14px;padding:13px 26px;box-shadow:var(--shadow);transition:transform .12s ease,filter .12s ease;}
+  .btn:hover{transform:translateY(-2px);filter:brightness(1.03);}
+  .btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+  .btn.primary{background:var(--blue);color:#fff;}
+  .btn.ghost{background:#fff;color:var(--blue-d);border:2px solid var(--line);}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none;}
+
+  .feedback{text-align:center;margin-top:16px;font-family:'Zen Maru Gothic';font-weight:700;font-size:20px;min-height:30px;}
+  .feedback.all-ok{color:var(--ok);}
+  .feedback.some{color:var(--gold);}
+  .feedback .small{display:block;font-family:'Zen Kaku Gothic New';font-weight:500;font-size:14px;color:var(--ink-soft);margin-top:2px;}
+
+  .hint{background:#fffaf0;border:2px dashed #f0c674;border-radius:14px;padding:10px 14px;margin-top:16px;font-size:13.5px;color:#8a6a2f;}
+  .hint b{color:#b8791e;}
+  .hint.hidden{display:none;}
+
+  /* ===================== LITMUS QUIZ ===================== */
+  .quiz-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;}
+  .qcount{font-family:'Zen Maru Gothic';font-weight:700;color:var(--blue-d);font-size:16px;}
+  .score{font-family:'Zen Maru Gothic';font-weight:700;color:var(--ink);font-size:15px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px 16px;box-shadow:var(--shadow);}
+  .score b{color:var(--ok);}
+
+  .qcard{background:var(--card);border:2px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:22px 18px 24px;text-align:center;}
+  .qcard .ask{font-family:'Zen Maru Gothic';font-weight:700;font-size:clamp(17px,4.5vw,22px);color:var(--blue-d);margin:0 0 4px;}
+  .qcard .ask2{font-size:14px;color:var(--ink-soft);margin:0 0 18px;}
+
+  .strips{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;margin:6px 0 8px;}
+  .lstrip-box{display:flex;flex-direction:column;align-items:center;gap:7px;}
+  .lstrip{
+    width:132px;height:54px;border-radius:8px;display:flex;overflow:hidden;padding:0;
+    box-shadow:0 3px 8px rgba(0,0,0,.14);border:2px solid rgba(0,0,0,.10);
+    cursor:pointer;background:none;font-family:inherit;
+    transition:transform .12s ease,box-shadow .12s ease;
+  }
+  .lstrip:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.18);}
+  .lstrip:focus-visible{outline:3px solid var(--gold);outline-offset:3px;}
+  .lstrip:disabled{cursor:default;}
+  .lstrip .base{flex:1.5;}
+  .lstrip .tip{flex:1;border-left:2px dashed rgba(255,255,255,.6);transition:background .45s ease;display:flex;align-items:center;justify-content:center;}
+  .lstrip.untested{animation:tapPulse 1.3s ease-in-out infinite;}
+  @keyframes tapPulse{0%,100%{box-shadow:0 3px 8px rgba(0,0,0,.14);}50%{box-shadow:0 0 0 5px rgba(244,178,62,.5);}}
+  .tapHint{font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4);pointer-events:none;white-space:nowrap;}
+  .lstrip.tested .tapHint{display:none;}
+  .lstrip-name{font-size:13px;font-weight:700;color:var(--ink-soft);}
+  .strip-status{font-size:12px;font-weight:700;height:16px;color:#b9cbdc;}
+  .strip-status.done{color:var(--ok);}
+  .tap-note{text-align:center;font-size:13.5px;font-weight:700;color:#c98a12;margin:2px 0 16px;}
+  .tap-note.hidden{visibility:hidden;}
+
+  .choices{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+  .choice{font-family:'Zen Maru Gothic',sans-serif;font-weight:700;font-size:19px;cursor:pointer;border:3px solid var(--line);border-radius:16px;padding:16px 30px;background:#fff;color:var(--ink);box-shadow:var(--shadow);transition:transform .12s ease,border-color .12s ease,background .12s ease;min-width:130px;}
+  .choice:hover:not(:disabled){transform:translateY(-2px);}
+  .choice:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+  .choice[data-v="酸性"]:hover:not(:disabled){border-color:var(--acid);}
+  .choice[data-v="中性"]:hover:not(:disabled){border-color:var(--neutral);}
+  .choice[data-v="アルカリ性"]:hover:not(:disabled){border-color:var(--alkali);}
+  .choice.pick-ng{border-color:var(--ng);background:#fdf0ee;}
+  .choice.reveal{border-color:var(--ok);background:#effaf3;}
+  .choice:disabled{cursor:default;}
+  .choices.locked .choice{opacity:.5;cursor:not-allowed;}
+
+  .qfeedback{min-height:70px;margin-top:18px;}
+  .qfeedback .res{font-family:'Zen Maru Gothic';font-weight:900;font-size:26px;}
+  .qfeedback .res.ok{color:var(--ok);}
+  .qfeedback .res.ng{color:var(--ng);}
+  .qfeedback .exp{font-size:14.5px;color:var(--ink);margin-top:2px;}
+  .qfeedback .exp b.sansei{color:var(--acid);}
+  .qfeedback .exp b.chusei{color:#6f8a1f;}
+  .qfeedback .exp b.alkali{color:var(--alkali);}
+  .next-wrap{text-align:center;margin-top:14px;min-height:54px;}
+
+  .ref{background:var(--card);border:2px solid var(--line);border-radius:16px;box-shadow:var(--shadow);margin-top:18px;overflow:hidden;}
+  .ref summary{cursor:pointer;list-style:none;padding:12px 16px;font-family:'Zen Maru Gothic';font-weight:700;color:var(--blue-d);font-size:15px;display:flex;align-items:center;gap:8px;}
+  .ref summary::-webkit-details-marker{display:none;}
+  .ref summary::before{content:"▶";font-size:11px;transition:transform .2s;}
+  .ref[open] summary::before{transform:rotate(90deg);}
+  .ref-body{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 14px 16px;}
+  .ref-col{border-radius:12px;padding:10px;text-align:center;}
+  .ref-col.a{background:#fbe1eb;}
+  .ref-col.n{background:#eef4d8;}
+  .ref-col.k{background:#e0edfb;}
+  .ref-col h4{margin:0 0 8px;font-family:'Zen Maru Gothic';font-size:16px;}
+  .ref-col.a h4{color:#c23c6c;}
+  .ref-col.n h4{color:#6f8a1f;}
+  .ref-col.k h4{color:#2f6cb5;}
+  .ref-col p{margin:0 0 8px;font-size:12px;color:var(--ink);}
+  .ref-mini{display:flex;flex-direction:column;gap:4px;align-items:center;}
+  .ref-mini .mrow{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-soft);}
+  .ref-strip{width:30px;height:12px;border-radius:2px;border:1px solid rgba(0,0,0,.12);}
+  @media (max-width:560px){.ref-body{grid-template-columns:1fr;}}
+
+  .final{background:var(--card);border:2px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:26px;text-align:center;}
+  .final .big{font-family:'Zen Maru Gothic';font-weight:900;font-size:30px;color:var(--blue-d);}
+  .final .stars{font-size:34px;margin:6px 0;}
+  .final .msg{font-size:15px;color:var(--ink-soft);margin-bottom:16px;}
+
+  @media (max-width:520px){
+    th,td{font-size:12px;padding:6px 4px;}
+    .strip{width:22px;}
+    .choice{padding:14px 20px;min-width:108px;font-size:17px;}
+  }  /* ===================== METAL LAB ===================== */
+  .center{text-align:center;}
+  .seg{display:flex;justify-content:center;margin:6px auto 14px;background:#e2eefb;border:2px solid var(--line);border-radius:999px;padding:4px;width:max-content;box-shadow:var(--shadow);}
+  .seg button{font-family:'Zen Maru Gothic';font-weight:700;font-size:15px;border:none;background:none;color:var(--blue-d);padding:8px 26px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;}
+  .seg button.on{background:var(--blue);color:#fff;}
+  .seg button:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+
+  .prog{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+  .prog .p{display:flex;align-items:center;gap:6px;font-family:'Zen Maru Gothic';font-weight:700;font-size:13px;color:#9fb4c8;background:#fff;border:2px solid var(--line);border-radius:999px;padding:5px 14px;}
+  .prog .p .n{width:20px;height:20px;border-radius:50%;background:#cfe0ee;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;}
+  .prog .p.on{color:var(--blue-d);border-color:var(--blue);}
+  .prog .p.on .n{background:var(--blue);}
+  .prog .p.done{color:var(--ok);border-color:#bfe6cf;}
+  .prog .p.done .n{background:var(--ok);}
+
+  .act{background:var(--card);border:2px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:18px;margin-bottom:16px;}
+  .act.locked{display:none;}
+  .act-h{font-family:'Zen Maru Gothic';font-weight:700;font-size:17px;color:var(--blue-d);display:flex;align-items:center;gap:8px;margin:0 0 4px;}
+  .act-h .n{background:var(--blue);color:#fff;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none;}
+  .act-p{font-size:14px;color:var(--ink-soft);margin:0 0 14px;}
+
+  .lab-tubes{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;}
+  .tube-card{display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .tube-btn{background:none;border:none;padding:2px;cursor:pointer;border-radius:14px;transition:transform .12s;}
+  .tube-btn:hover:not(:disabled){transform:translateY(-3px);}
+  .tube-btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+  .tube-btn:disabled{cursor:default;}
+  .tube-btn.untapped{animation:tapPulse2 1.4s ease-in-out infinite;}
+  @keyframes tapPulse2{0%,100%{box-shadow:0 0 0 0 rgba(244,178,62,0);}50%{box-shadow:0 0 0 5px rgba(244,178,62,.45);}}
+  .tube-svg{width:80px;height:auto;display:block;}
+  .tube-label{font-size:13px;font-weight:700;color:var(--ink);text-align:center;}
+  .tube-label b{color:var(--blue-d);}
+  .tube-result{font-size:13px;font-weight:700;height:18px;color:#b9cbdc;text-align:center;}
+  .tube-result.fizz{color:var(--acid);}
+  .tube-result.none{color:var(--ink-soft);}
+
+  .insight{background:#eef8f1;border:2px solid #bfe6cf;border-radius:14px;padding:12px 16px;margin-top:14px;font-size:14px;color:#1f6b46;line-height:1.75;}
+  .insight.q{background:#fff8ec;border-color:#f2d79a;color:#8a6a2f;}
+  .insight b{color:var(--blue-d);}
+  .insight.q b{color:#b8791e;}
+  .insight.hidden,.conclusion.hidden,#summaryFlow.hidden{display:none;}
+
+  .evap-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;}
+  .evap-svg{width:210px;height:auto;}
+
+  .conclusion{background:#eaf3fb;border:2px solid var(--blue);border-radius:18px;padding:16px 18px;text-align:center;margin-top:8px;font-size:14.5px;color:var(--ink);line-height:1.8;}
+  .conclusion b{color:var(--blue-d);}
+  .conclusion b.hl{color:var(--acid);font-size:1.15em;}
+
+  .flow{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:14px;}
+  .flow .node{background:#f4f9fd;border:2px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;font-size:12px;font-weight:700;color:var(--ink);width:90px;}
+  .flow .node .mini{width:34px;height:34px;display:block;margin:0 auto 3px;}
+  .flow .arrow{color:var(--blue);font-weight:900;font-size:16px;line-height:1.1;text-align:center;}
+  .flow .arrow small{display:block;font-size:9.5px;color:var(--ink-soft);font-weight:700;}
+  @media(max-width:560px){.flow .node{width:70px;font-size:11px;}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== タブ ===== -->
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="tab-water" role="tab"><span class="ic">🧪</span>水よう液あてクイズ</button>
+    <button class="tab" data-tab="tab-litmus" role="tab"><span class="ic">📄</span>リトマス紙クイズ</button>
+    <button class="tab" data-tab="tab-metal" role="tab"><span class="ic">🔩</span>水よう液と金属</button>
+  </div>
+
+  <!-- ======================================================= -->
+  <!-- TAB 1 : 水よう液あてクイズ                              -->
+  <!-- ======================================================= -->
+  <section id="tab-water" class="panel active" role="tabpanel">
+    <header>
+      <h1>水よう液あて<span class="drop">クイズ</span></h1>
+      <p class="lead">5本の試験管に、5種類の水よう液がかくれています。<br>実験を選んで結果を調べ、どの試験管が何かを当てよう！</p>
+      <div class="steps">
+        <span><b>①</b> 実験を選んで調べる</span>
+        <span><b>②</b> 結果を手がかりに予想する</span>
+        <span><b>③</b> 答え合わせ</span>
+      </div>
+    </header>
+
+    <div class="rack-card">
+      <svg class="rack" id="rack" viewBox="0 0 700 260" role="img" aria-label="5本の試験管が立っている試験管立て"></svg>
+    </div>
+
+    <div class="section-title"><span class="num">1</span>実験を選んで調べよう</div>
+    <div class="tests" id="tests">
+      <button class="test-btn" data-test="mitame"><span class="ic">👀</span><span>見た目を調べる<span class="sub">あわが出ているか？</span></span></button>
+      <button class="test-btn" data-test="nioi"><span class="ic">👃</span><span>においを調べる<span class="sub">手であおいで確かめる</span></span></button>
+      <button class="test-btn" data-test="jouhatsu"><span class="ic">🔥</span><span>水を蒸発させる<span class="sub">固体が残るか？</span></span></button>
+      <button class="test-btn" data-test="sekkai"><span class="ic">💧</span><span>石灰水を入れる<span class="sub">二酸化炭素を調べる</span></span></button>
+      <button class="test-btn" data-test="litmus"><span class="ic">📄</span><span>リトマス紙で調べる<span class="sub">酸性・中性・アルカリ性</span></span></button>
+    </div>
+
+    <div class="section-title"><span class="num">2</span>実験の結果（きろく）</div>
+    <div class="table-card">
+      <table id="results">
+        <thead><tr id="head-row"></tr></thead>
+        <tbody id="body-rows"></tbody>
+      </table>
+    </div>
+
+    <div class="section-title"><span class="num">3</span>予想して答え合わせ</div>
+    <div class="answer-grid" id="answers"></div>
+
+    <div class="actions">
+      <button class="btn primary" id="check">答え合わせ</button>
+      <button class="btn ghost" id="reset">もう一度（シャッフル）</button>
+      <button class="btn ghost" id="hintToggle">考えるヒント</button>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="hint hidden" id="hintBox">
+      <b>調べる順番のヒント：</b>
+      「見た目」であわが出ている→<b>炭酸水</b>。「蒸発」で白い固体が残る→<b>食塩水か重そう水</b>。
+      「におい」がつんとする→<b>塩酸かアンモニア水</b>。さいごに「リトマス紙」で、
+      酸性（青→赤）か・中性（変化なし）か・アルカリ性（赤→青）かを調べると、5種類ぜんぶ見分けられるよ。
+    </div>
+  </section>
+
+  <!-- ======================================================= -->
+  <!-- TAB 2 : リトマス紙クイズ                                -->
+  <!-- ======================================================= -->
+  <section id="tab-litmus" class="panel" role="tabpanel">
+    <header>
+      <h1>リトマス紙<span class="drop">クイズ</span></h1>
+      <p class="lead">リトマス紙の色の変化を見て、<br><b>酸性・中性・アルカリ性</b>のどれかを当てよう！</p>
+    </header>
+
+    <div class="quiz-top">
+      <div class="qcount" id="qcount">第1問 / 10問</div>
+      <div class="score">せいかい <b id="score">0</b> 問</div>
+    </div>
+
+    <div id="quizArea">
+      <div class="qcard">
+        <p class="ask" id="ask">この水よう液は、何性かな？</p>
+        <p class="ask2" id="ask2">リトマス紙をタップして、色の変化を見てね</p>
+
+        <div class="strips">
+          <div class="lstrip-box">
+            <button class="lstrip untested" id="blueStrip" aria-label="青色のリトマス紙に水よう液をつける">
+              <span class="base" id="blueBase"></span>
+              <span class="tip" id="blueTip"><span class="tapHint">つける</span></span>
+            </button>
+            <div class="lstrip-name">青色のリトマス紙</div>
+            <div class="strip-status" id="blueStatus">タップ</div>
+          </div>
+          <div class="lstrip-box">
+            <button class="lstrip untested" id="redStrip" aria-label="赤色のリトマス紙に水よう液をつける">
+              <span class="base" id="redBase"></span>
+              <span class="tip" id="redTip"><span class="tapHint">つける</span></span>
+            </button>
+            <div class="lstrip-name">赤色のリトマス紙</div>
+            <div class="strip-status" id="redStatus">タップ</div>
+          </div>
+        </div>
+        <p class="tap-note" id="tapNote">👆 2まいのリトマス紙をタップして、水よう液をつけてみよう</p>
+
+        <div class="choices" id="choices">
+          <button class="choice" data-v="酸性">酸性</button>
+          <button class="choice" data-v="中性">中性</button>
+          <button class="choice" data-v="アルカリ性">アルカリ性</button>
+        </div>
+
+        <div class="qfeedback" id="qfeedback"></div>
+      </div>
+
+      <div class="next-wrap" id="nextWrap"></div>
+    </div>
+
+    <div id="finalArea"></div>
+
+    <details class="ref">
+      <summary>見分け方（酸性・中性・アルカリ性）</summary>
+      <div class="ref-body">
+        <div class="ref-col a">
+          <h4>酸性</h4>
+          <p>青色のリトマス紙だけが<br>赤色に変わる</p>
+          <div class="ref-mini">
+            <div class="mrow"><span class="ref-strip" style="background:#8fb3e6"></span>→<span class="ref-strip" style="background:#e86a97"></span>青→赤</div>
+            <div class="mrow"><span class="ref-strip" style="background:#f6b7cd"></span>→<span class="ref-strip" style="background:#f6b7cd"></span>赤→赤</div>
+          </div>
+        </div>
+        <div class="ref-col n">
+          <h4>中性</h4>
+          <p>どちらのリトマス紙も<br>変わらない</p>
+          <div class="ref-mini">
+            <div class="mrow"><span class="ref-strip" style="background:#8fb3e6"></span>→<span class="ref-strip" style="background:#8fb3e6"></span>青→青</div>
+            <div class="mrow"><span class="ref-strip" style="background:#f6b7cd"></span>→<span class="ref-strip" style="background:#f6b7cd"></span>赤→赤</div>
+          </div>
+        </div>
+        <div class="ref-col k">
+          <h4>アルカリ性</h4>
+          <p>赤色のリトマス紙だけが<br>青色に変わる</p>
+          <div class="ref-mini">
+            <div class="mrow"><span class="ref-strip" style="background:#8fb3e6"></span>→<span class="ref-strip" style="background:#8fb3e6"></span>青→青</div>
+            <div class="mrow"><span class="ref-strip" style="background:#f6b7cd"></span>→<span class="ref-strip" style="background:#5b8dd6"></span>赤→青</div>
+          </div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ======================================================= -->
+  <!-- TAB 3 : 水よう液と金属（じっけん室）                     -->
+  <!-- ======================================================= -->
+  <section id="tab-metal" class="panel" role="tabpanel">
+    <header>
+      <h1>水よう液と<span class="drop">金属</span></h1>
+      <p class="lead">塩酸に金属を入れると…？ 実験を進めて、金属がどう変わるのかをたしかめよう！</p>
+    </header>
+
+    <div class="seg" id="metalSeg">
+      <button data-m="iron" class="on">鉄</button>
+      <button data-m="alum">アルミニウム</button>
+    </div>
+
+    <div class="prog" id="prog">
+      <div class="p on" data-s="1"><span class="n">1</span>塩酸に入れる</div>
+      <div class="p" data-s="2"><span class="n">2</span>蒸発させる</div>
+      <div class="p" data-s="3"><span class="n">3</span>くらべる</div>
+    </div>
+
+    <!-- ACT 1 -->
+    <div class="act" id="act1">
+      <p class="act-h"><span class="n">1</span>塩酸に入れると、どうなる？</p>
+      <p class="act-p">試験管を<b>タップ</b>して、液を加えてみよう。（いま：<b id="a1metal">鉄</b>）</p>
+      <div class="lab-tubes">
+        <div class="tube-card">
+          <button class="tube-btn untapped" id="tubeAcid" aria-label="金属とうすい塩酸の試験管をタップ"></button>
+          <div class="tube-label"><b id="lblAcidMetal">鉄</b>＋うすい塩酸</div>
+          <div class="tube-result" id="resAcid">タップ</div>
+        </div>
+        <div class="tube-card">
+          <button class="tube-btn untapped" id="tubeWater" aria-label="金属と水の試験管をタップ"></button>
+          <div class="tube-label"><b id="lblWaterMetal">鉄</b>＋水</div>
+          <div class="tube-result" id="resWater">タップ</div>
+        </div>
+      </div>
+      <div class="insight hidden" id="ins1"></div>
+      <div class="center" style="margin-top:12px;"><button class="btn primary hidden" id="next1">つぎへ ▶</button></div>
+    </div>
+
+    <!-- ACT 2 -->
+    <div class="act locked" id="act2">
+      <p class="act-h"><span class="n">2</span>とけた金属は、どこへ行った？</p>
+      <p class="act-p">金属がとけた塩酸から、水を蒸発させてみよう。</p>
+      <div class="evap-wrap">
+        <div id="evapBox"></div>
+        <button class="btn primary" id="evapBtn">水を蒸発させる 🔥</button>
+      </div>
+      <div class="insight q hidden" id="ins2"></div>
+      <div class="center" style="margin-top:12px;"><button class="btn primary hidden" id="next2">つぎへ ▶</button></div>
+    </div>
+
+    <!-- ACT 3 -->
+    <div class="act locked" id="act3">
+      <p class="act-h"><span class="n">3</span>出てきた固体は、同じ金属？</p>
+      <p class="act-p">「もとの金属」と「出てきた固体」に、それぞれ<b>塩酸</b>を加えてくらべよう。タップしてね。</p>
+      <div class="lab-tubes compare">
+        <div class="tube-card">
+          <button class="tube-btn untapped" id="tubeOrig" aria-label="もとの金属に塩酸を加える"></button>
+          <div class="tube-label">もとの金属＋塩酸</div>
+          <div class="tube-result" id="resOrig">タップ</div>
+        </div>
+        <div class="tube-card">
+          <button class="tube-btn untapped" id="tubeSolid" aria-label="出てきた固体に塩酸を加える"></button>
+          <div class="tube-label">出てきた固体＋塩酸</div>
+          <div class="tube-result" id="resSolid">タップ</div>
+        </div>
+      </div>
+      <div class="conclusion hidden" id="concl"></div>
+      <div id="summaryFlow" class="hidden"></div>
+      <div class="center" style="margin-top:14px;"><button class="btn ghost hidden" id="metalReset">もう一度ためす</button></div>
+    </div>
+
+    <details class="ref">
+      <summary>もっと知りたい（発展）</summary>
+      <div style="padding:0 16px 16px;font-size:13.5px;color:var(--ink);line-height:1.8;">
+        ● 塩酸は鉄やアルミニウムをとかすけれど、<b>金・銀・銅</b>はとかせない。金は、ほとんどの水よう液にとけない、性質が変化しにくい金属だよ。<br>
+        ● アルカリ性の<b>水酸化ナトリウム水よう液</b>にも金属をとかすはたらきがあって、アルミニウムはあわを出してとけるけれど、鉄は変化しないよ。
+      </div>
+    </details>
+  </section>
+
+</div>
+
+<script>
+"use strict";
+
+/* 共通 */
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+/* ===== タブ切りかえ ===== */
+document.querySelectorAll(".tab").forEach(tab=>{
+  tab.addEventListener("click",()=>{
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById(tab.dataset.tab).classList.add("active");
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+});
+
+/* ======================================================= */
+/* TAB 1 : 水よう液あてクイズ                              */
+/* ======================================================= */
+(function(){
+  const SOLUTIONS = ["食塩水","炭酸水","塩酸","重そう水","アンモニア水"];
+  const DATA = {
+    食塩水:      {mitame:"変化なし", nioi:"なし",       jouhatsu:"白い固体が残った", sekkai:"変化なし",   litmus:"中性"},
+    炭酸水:      {mitame:"あわが出ている", nioi:"なし",  jouhatsu:"何も残らなかった", sekkai:"白くにごった", litmus:"酸性"},
+    塩酸:        {mitame:"変化なし", nioi:"つんとする", jouhatsu:"何も残らなかった", sekkai:"変化なし",   litmus:"酸性"},
+    重そう水:    {mitame:"変化なし", nioi:"なし",       jouhatsu:"白い固体が残った", sekkai:"変化なし",   litmus:"アルカリ性"},
+    アンモニア水:{mitame:"変化なし", nioi:"つんとする", jouhatsu:"何も残らなかった", sekkai:"変化なし",   litmus:"アルカリ性"},
+  };
+  const TEST_ROWS = [
+    {id:"mitame",   icon:"👀", label:"見た目"},
+    {id:"nioi",     icon:"👃", label:"におい"},
+    {id:"jouhatsu", icon:"🔥", label:"水を蒸発させたもの"},
+    {id:"sekkai",   icon:"💧", label:"石灰水を入れる"},
+    {id:"litmus",   icon:"📄", label:"リトマス紙"},
+  ];
+  const MARU = ["①","②","③","④","⑤"];
+
+  let order=[], testsRun=new Set(), guesses=[null,null,null,null,null], checked=false;
+
+  function drawRack(){
+    const svg = document.getElementById("rack");
+    const startX=70, gap=130, topY=20, tubeW=44, tubeH=150;
+    let s="";
+    s += `<rect x="20" y="${topY+tubeH-4}" width="660" height="46" rx="12" fill="var(--wood)"/>`;
+    s += `<rect x="20" y="${topY+tubeH-4}" width="660" height="14" rx="7" fill="var(--wood-d)" opacity="0.5"/>`;
+    s += `<rect x="20" y="${topY+40}" width="660" height="12" rx="6" fill="var(--wood-d)"/>`;
+    for(let i=0;i<5;i++){
+      const cx=startX+i*gap+tubeW/2, x=startX+i*gap, sol=order[i];
+      const showBubbles = testsRun.has("mitame") && DATA[sol].mitame.startsWith("あわ");
+      const liqTop=topY+46, liqH=tubeH-60;
+      s += `<clipPath id="clip${i}"><rect x="${x}" y="${topY}" width="${tubeW}" height="${tubeH}" rx="22"/></clipPath>`;
+      s += `<g clip-path="url(#clip${i})">`;
+      s += `<rect x="${x}" y="${liqTop}" width="${tubeW}" height="${liqH}" fill="#bfe0f5"/>`;
+      s += `<rect x="${x}" y="${liqTop}" width="${tubeW}" height="8" fill="#a9d3ef"/>`;
+      if(showBubbles){
+        for(let b=0;b<6;b++){
+          const bx=x+8+(b*7)%(tubeW-14), dur=(1.3+(b%3)*0.4).toFixed(2), delay=(b*0.25).toFixed(2), r=2+(b%3);
+          s += `<circle cx="${bx}" cy="${liqTop+liqH}" r="${r}" fill="#fff" opacity="0.85">
+            <animate attributeName="cy" from="${liqTop+liqH}" to="${liqTop+8}" dur="${dur}s" begin="${delay}s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" from="0.9" to="0" dur="${dur}s" begin="${delay}s" repeatCount="indefinite"/>
+          </circle>`;
+        }
+      }
+      s += `</g>`;
+      s += `<rect x="${x}" y="${topY}" width="${tubeW}" height="${tubeH}" rx="22" fill="url(#glass)" stroke="#9cc4e0" stroke-width="2"/>`;
+      s += `<rect x="${x+6}" y="${topY+10}" width="6" height="${tubeH-30}" rx="3" fill="#fff" opacity="0.55"/>`;
+      s += `<rect x="${x-3}" y="${topY-4}" width="${tubeW+6}" height="10" rx="5" fill="#e8f3fb" stroke="#9cc4e0" stroke-width="1.5"/>`;
+      s += `<circle cx="${cx}" cy="${topY+tubeH+18}" r="17" fill="var(--blue)"/>`;
+      s += `<text x="${cx}" y="${topY+tubeH+25}" font-size="22" fill="#fff" text-anchor="middle" font-family="'Zen Maru Gothic',sans-serif" font-weight="700">${MARU[i]}</text>`;
+    }
+    const defs=`<defs><linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.15"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.02"/>
+      <stop offset="1" stop-color="#8fb9d6" stop-opacity="0.18"/></linearGradient></defs>`;
+    svg.innerHTML = defs + s;
+  }
+
+  function buildTableSkeleton(){
+    document.getElementById("head-row").innerHTML =
+      `<th style="min-width:120px">実験＼試験管</th>` + MARU.map(m=>`<th>${m}</th>`).join("");
+    document.getElementById("body-rows").innerHTML = TEST_ROWS.map(r=>{
+      const cells = order.map((_,i)=>`<td class="empty" data-test="${r.id}" data-idx="${i}"><div class="cell">—</div></td>`).join("");
+      return `<tr><th><span class="ic">${r.icon}</span>${r.label}</th>${cells}</tr>`;
+    }).join("");
+  }
+
+  function litmusCell(kind){
+    let blue,red,tagClass,tagText;
+    if(kind==="酸性"){ blue="#e86a97"; red="#f6b7cd"; tagClass="acid"; tagText="酸性"; }
+    else if(kind==="中性"){ blue="#8fb3e6"; red="#f6b7cd"; tagClass="neutral"; tagText="中性"; }
+    else { blue="#8fb3e6"; red="#7fa9e6"; tagClass="alkali"; tagText="アルカリ性"; }
+    return `<div class="lit">
+      <div class="row"><span class="strip" style="background:#8fb3e6"></span>→<span class="strip" style="background:${blue}"></span></div>
+      <div class="row"><span class="strip" style="background:#f6b7cd"></span>→<span class="strip" style="background:${red}"></span></div>
+      <span class="tag ${tagClass}">${tagText}</span></div>`;
+  }
+
+  function renderCell(td){
+    const test=td.dataset.test, idx=+td.dataset.idx;
+    if(!testsRun.has(test)){ td.className="empty"; td.querySelector(".cell").textContent="—"; return; }
+    td.className="";
+    const val=DATA[order[idx]][test], cell=td.querySelector(".cell");
+    if(test==="litmus") cell.innerHTML=litmusCell(val);
+    else if(test==="mitame") cell.innerHTML = val.startsWith("あわ") ? `<span class="bubbles-tag">あわが出ている</span>` : "変化なし";
+    else if(test==="jouhatsu") cell.innerHTML = val.startsWith("白い") ? `<span class="solid-chip">白い固体</span>` : "何も残らない";
+    else if(test==="nioi") cell.innerHTML = (val==="つんとする") ? `<span class="smell-yes">つんとする</span>` : "なし";
+    else if(test==="sekkai") cell.innerHTML = (val==="白くにごった") ? `<span class="milky">白くにごった</span>` : "変化なし";
+  }
+  function refreshTable(){ document.querySelectorAll("#body-rows td").forEach(renderCell); }
+
+  function buildAnswers(){
+    const box=document.getElementById("answers");
+    box.innerHTML = order.map((_,i)=>{
+      const opts=["<option value=''>えらぶ…</option>"].concat(SOLUTIONS.map(s=>`<option value="${s}">${s}</option>`)).join("");
+      return `<div class="ans-card" data-idx="${i}"><div class="lbl">${MARU[i]} の中身は？</div>
+        <select data-idx="${i}">${opts}</select><div class="mark"></div></div>`;
+    }).join("");
+    box.querySelectorAll("select").forEach(sel=>{
+      sel.addEventListener("change",e=>{ guesses[+e.target.dataset.idx]=e.target.value||null; if(checked) clearMarks(); });
+    });
+  }
+  function clearMarks(){
+    checked=false;
+    document.querySelectorAll("#answers .ans-card").forEach(c=>{
+      c.classList.remove("correct","wrong");
+      const m=c.querySelector(".mark"); m.textContent=""; m.className="mark";
+    });
+    const fb=document.getElementById("feedback"); fb.textContent=""; fb.className="feedback";
+  }
+  function checkAnswers(){
+    let correct=0,filled=0;
+    document.querySelectorAll("#answers .ans-card").forEach((card,i)=>{
+      const g=guesses[i], mark=card.querySelector(".mark");
+      card.classList.remove("correct","wrong");
+      if(!g){ mark.textContent=""; mark.className="mark"; return; }
+      filled++;
+      if(g===order[i]){ correct++; card.classList.add("correct"); mark.textContent="○"; mark.className="mark ok"; }
+      else{ card.classList.add("wrong"); mark.textContent="✗"; mark.className="mark ng"; }
+    });
+    checked=true;
+    const fb=document.getElementById("feedback");
+    if(filled<5){ fb.className="feedback some"; fb.innerHTML=`まだ予想していない試験管があるよ<span class="small">5本ぜんぶ予想してみよう</span>`; }
+    else if(correct===5){ fb.className="feedback all-ok"; fb.innerHTML=`ぜんぶ正解！ 🎉 よく調べられたね<span class="small">「もう一度」で別の並びにも挑戦しよう</span>`; }
+    else{ fb.className="feedback some"; fb.innerHTML=`5本中 ${correct}本 正解！<span class="small">✗の試験管を、もう一度実験の結果から考えてみよう</span>`; }
+  }
+  function runTest(test){
+    testsRun.add(test);
+    document.querySelector(`#tests .test-btn[data-test="${test}"]`).classList.add("done");
+    drawRack(); refreshTable();
+  }
+  function resetGame(){
+    order=shuffle(SOLUTIONS); testsRun=new Set(); guesses=[null,null,null,null,null]; checked=false;
+    document.querySelectorAll("#tests .test-btn").forEach(b=>b.classList.remove("done"));
+    drawRack(); buildTableSkeleton(); refreshTable(); buildAnswers();
+    const fb=document.getElementById("feedback"); fb.textContent=""; fb.className="feedback";
+  }
+
+  document.getElementById("tests").addEventListener("click",e=>{
+    const btn=e.target.closest(".test-btn"); if(btn) runTest(btn.dataset.test);
+  });
+  document.getElementById("check").addEventListener("click",checkAnswers);
+  document.getElementById("reset").addEventListener("click",resetGame);
+  document.getElementById("hintToggle").addEventListener("click",()=>document.getElementById("hintBox").classList.toggle("hidden"));
+  resetGame();
+})();
+
+/* ======================================================= */
+/* TAB 2 : リトマス紙クイズ                                */
+/* ======================================================= */
+(function(){
+  const TOTAL = 10;
+  const C_BLUE="#8fb3e6", C_RED="#f6b7cd", C_TORED="#e86a97", C_TOBLUE="#5b8dd6";
+  const PROPS = {
+    酸性:      {sols:["塩酸","炭酸水"],           blueTip:C_TORED, redTip:C_RED,    cls:"sansei", exp:"青色のリトマス紙が赤色に変わったから"},
+    中性:      {sols:["食塩水"],                 blueTip:C_BLUE,  redTip:C_RED,    cls:"chusei", exp:"どちらのリトマス紙も変わらなかったから"},
+    アルカリ性:{sols:["重そう水","アンモニア水"], blueTip:C_BLUE,  redTip:C_TOBLUE, cls:"alkali", exp:"赤色のリトマス紙が青色に変わったから"},
+  };
+  const PROP_NAMES = Object.keys(PROPS);
+
+  let qIndex=0, score=0, answered=false, current=null;
+  let blueTested=false, redTested=false;
+
+  const blueStrip=document.getElementById("blueStrip");
+  const redStrip=document.getElementById("redStrip");
+
+  function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  function setChoicesEnabled(on){
+    const c=document.getElementById("choices");
+    c.classList.toggle("locked", !on);
+    c.querySelectorAll(".choice").forEach(b=>{ b.disabled=!on; });
+  }
+
+  function newQuestion(){
+    answered=false; blueTested=false; redTested=false;
+    const prop = pick(PROP_NAMES);
+    const sol = pick(PROPS[prop].sols);
+    current = {prop, sol};
+
+    document.getElementById("qcount").textContent = `第${qIndex+1}問 / ${TOTAL}問`;
+    document.getElementById("ask").textContent = "この水よう液は、何性かな？";
+
+    // リトマス紙を元の色にもどす
+    document.getElementById("blueBase").style.background=C_BLUE;
+    document.getElementById("redBase").style.background=C_RED;
+    document.getElementById("blueTip").style.background=C_BLUE;
+    document.getElementById("redTip").style.background=C_RED;
+
+    [blueStrip,redStrip].forEach(s=>{ s.disabled=false; s.classList.remove("tested"); s.classList.add("untested"); });
+    const bs=document.getElementById("blueStatus"); bs.textContent="タップ"; bs.classList.remove("done");
+    const rs=document.getElementById("redStatus");  rs.textContent="タップ";  rs.classList.remove("done");
+    document.getElementById("tapNote").classList.remove("hidden");
+
+    document.querySelectorAll("#choices .choice").forEach(b=>{ b.classList.remove("pick-ng","reveal"); });
+    setChoicesEnabled(false);   // リトマス紙につけるまで選べない
+    document.getElementById("qfeedback").innerHTML="";
+    document.getElementById("nextWrap").innerHTML="";
+  }
+
+  function testStrip(which){
+    if(answered) return;
+    const p = PROPS[current.prop];
+    if(which==="blue"){
+      if(blueTested) return; blueTested=true;
+      document.getElementById("blueTip").style.background=p.blueTip;
+      blueStrip.classList.remove("untested"); blueStrip.classList.add("tested");
+      const st=document.getElementById("blueStatus"); st.textContent="つけたよ ✓"; st.classList.add("done");
+    }else{
+      if(redTested) return; redTested=true;
+      document.getElementById("redTip").style.background=p.redTip;
+      redStrip.classList.remove("untested"); redStrip.classList.add("tested");
+      const st=document.getElementById("redStatus"); st.textContent="つけたよ ✓"; st.classList.add("done");
+    }
+    if(blueTested && redTested){
+      setChoicesEnabled(true);
+      document.getElementById("tapNote").classList.add("hidden");
+    }
+  }
+
+  function answer(choice, btn){
+    if(answered || !(blueTested && redTested)) return;
+    answered=true;
+    blueStrip.disabled=true; redStrip.disabled=true;
+    const correct = (choice===current.prop);
+    if(correct) score++;
+    document.getElementById("score").textContent=score;
+
+    document.querySelectorAll("#choices .choice").forEach(b=>{
+      b.disabled=true;
+      if(b.dataset.v===current.prop) b.classList.add("reveal");
+    });
+    if(!correct){ btn.classList.remove("reveal"); btn.classList.add("pick-ng"); }
+
+    const p=PROPS[current.prop];
+    document.getElementById("qfeedback").innerHTML =
+      `<div class="res ${correct?"ok":"ng"}">${correct?"○ 正解！":"✗ ざんねん…"}</div>
+       <div class="exp"><b class="${p.cls}">${current.prop}</b>だよ。${p.exp}ね。<br>
+       （この水よう液は「${current.sol}」でした）</div>`;
+
+    const nw=document.getElementById("nextWrap");
+    if(qIndex+1 < TOTAL){
+      nw.innerHTML=`<button class="btn primary" id="nextBtn">次の問題へ →</button>`;
+      document.getElementById("nextBtn").addEventListener("click",()=>{ qIndex++; newQuestion(); });
+    }else{
+      nw.innerHTML=`<button class="btn primary" id="nextBtn">結果を見る 🎉</button>`;
+      document.getElementById("nextBtn").addEventListener("click",showFinal);
+    }
+  }
+
+  function showFinal(){
+    document.getElementById("quizArea").style.display="none";
+    const stars = score>=9 ? "⭐⭐⭐" : score>=7 ? "⭐⭐" : score>=4 ? "⭐" : "✨";
+    let msg;
+    if(score===TOTAL) msg="パーフェクト！ 見分け方をかんぺきにマスターしたね！";
+    else if(score>=7) msg="よくできました！ この調子でもう一度ちょうせんしてみよう。";
+    else if(score>=4) msg="あと少し！「見分け方」を見ながらもう一回やってみよう。";
+    else msg="下の「見分け方」をたしかめてから、もう一度ちょうせん！";
+    document.getElementById("finalArea").innerHTML = `<div class="final">
+      <div class="stars">${stars}</div>
+      <div class="big">${TOTAL}問中 ${score}問 せいかい！</div>
+      <div class="msg">${msg}</div>
+      <button class="btn primary" id="againBtn">もう一度ちょうせん</button>
+    </div>`;
+    document.getElementById("againBtn").addEventListener("click",restart);
+    document.getElementById("finalArea").scrollIntoView({behavior:"smooth"});
+  }
+
+  function restart(){
+    qIndex=0; score=0;
+    document.getElementById("score").textContent="0";
+    document.getElementById("finalArea").innerHTML="";
+    document.getElementById("quizArea").style.display="";
+    newQuestion();
+  }
+
+  blueStrip.addEventListener("click",()=>testStrip("blue"));
+  redStrip.addEventListener("click",()=>testStrip("red"));
+  document.getElementById("choices").addEventListener("click",e=>{
+    const btn=e.target.closest(".choice"); if(btn) answer(btn.dataset.v, btn);
+  });
+
+  newQuestion();
+})();
+
+/* ======================================================= */
+/* TAB 3 : 水よう液と金属（じっけん室）                     */
+/* ======================================================= */
+(function(){
+  const METAL = {
+    iron: {name:"鉄",         blob:"#66666e", blob2:"#4b4b53", residue:"#e6d477", residueName:"うすい黄色"},
+    alum: {name:"アルミニウム", blob:"#c8ccd4", blob2:"#a6adb8", residue:"#eceef1", residueName:"白色"},
+  };
+  const LIQ = "#cfe8f7";
+  let cur="iron";
+  let a1acid=false,a1water=false,a3orig=false,a3solid=false;
+
+  const el = id => document.getElementById(id);
+
+  /* --- 試験管の絵 --- */
+  function drawTube(o){
+    o=o||{};
+    const W=90,H=210,x=25,w=40,top=6,h=196,cx=x+w/2,liqTop=92,liqBot=top+h-8;
+    const clip="c"+Math.random().toString(36).slice(2,7);
+    let g="";
+    g+=`<clipPath id="${clip}"><rect x="${x}" y="${top}" width="${w}" height="${h}" rx="20"/></clipPath>`;
+    g+=`<g clip-path="url(#${clip})">`;
+    if(o.liquid){
+      g+=`<rect x="${x}" y="${liqTop}" width="${w}" height="${liqBot-liqTop}" fill="${o.liquid}"/>`;
+      g+=`<rect x="${x}" y="${liqTop}" width="${w}" height="5" fill="#ffffff" opacity="0.35"/>`;
+    }
+    if(o.metal && !o.gone){
+      const m=METAL[o.metal];
+      const anim=o.dissolving?`<animate attributeName="r" from="13" to="0" dur="2s" fill="freeze"/>`:"";
+      g+=`<circle cx="${cx}" cy="176" r="13" fill="${m.blob}">${anim}</circle>`;
+      if(!o.dissolving) g+=`<circle cx="${cx-4}" cy="172" r="4" fill="${m.blob2}" opacity="0.7"/>`;
+    }
+    if(o.residue){
+      const m=METAL[o.residue];
+      const anim=o.residueDissolve?`<animate attributeName="ry" from="6" to="0" dur="1.8s" fill="freeze"/><animate attributeName="opacity" from="1" to="0" dur="1.8s" fill="freeze"/>`:"";
+      g+=`<ellipse cx="${cx}" cy="188" rx="15" ry="6" fill="${m.residue}" stroke="#d9d2c4" stroke-width="0.6">${anim}</ellipse>`;
+    }
+    if(o.bubbling){
+      for(let b=0;b<7;b++){
+        const bx=x+7+(b*5)%(w-12),dur=(1.1+(b%3)*0.35).toFixed(2),delay=(b*0.18).toFixed(2),r=1.5+(b%3);
+        g+=`<circle cx="${bx}" cy="${liqBot}" r="${r}" fill="#fff" opacity="0.9">
+          <animate attributeName="cy" from="${liqBot}" to="${liqTop+6}" dur="${dur}s" begin="${delay}s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" from="0.9" to="0" dur="${dur}s" begin="${delay}s" repeatCount="indefinite"/></circle>`;
+      }
+    }
+    g+=`</g>`;
+    g+=`<rect x="${x}" y="${top}" width="${w}" height="${h}" rx="20" fill="url(#tg)" stroke="#9cc4e0" stroke-width="2"/>`;
+    g+=`<rect x="${x+5}" y="${top+8}" width="5" height="${h-46}" rx="2.5" fill="#fff" opacity="0.5"/>`;
+    g+=`<ellipse cx="${cx}" cy="${top}" rx="${w/2}" ry="4" fill="#e8f3fb" stroke="#9cc4e0" stroke-width="1.5"/>`;
+    const defs=`<defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#8fb9d6" stop-opacity="0.16"/></linearGradient></defs>`;
+    return `<svg class="tube-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${defs}${g}</svg>`;
+  }
+
+  /* --- 蒸発皿の絵 --- */
+  function drawEvap(run){
+    const m=METAL[cur];
+    let s=`<svg class="evap-svg" viewBox="0 0 200 155" xmlns="http://www.w3.org/2000/svg">`;
+    if(run){
+      for(let i=0;i<3;i++){const wx=76+i*24;
+        s+=`<path d="M${wx} 46 q7 -9 0 -18 q-7 -9 0 -18" stroke="#c3d7e8" stroke-width="3" fill="none" stroke-linecap="round" opacity="0">
+          <animate attributeName="opacity" values="0;0.7;0" dur="1.6s" begin="${0.6+i*0.3}s" repeatCount="indefinite"/></path>`;
+      }
+    }
+    s+=`<path d="M40 74 Q100 118 160 74" fill="#4a6fa0" stroke="#33507a" stroke-width="2"/>`;
+    s+=`<ellipse cx="100" cy="74" rx="60" ry="13" fill="#5a7fb0"/>`;
+    s+=`<ellipse cx="100" cy="74" rx="52" ry="10" fill="#33507a"/>`;
+    const liqAnim=run?`<animate attributeName="opacity" from="1" to="0" begin="0.3s" dur="1.6s" fill="freeze"/>`:"";
+    s+=`<ellipse cx="100" cy="76" rx="46" ry="8" fill="${LIQ}" opacity="1">${liqAnim}</ellipse>`;
+    if(run){
+      s+=`<ellipse cx="100" cy="80" rx="20" ry="5" fill="${m.residue}" stroke="#d9d2c4" opacity="0">
+        <animate attributeName="opacity" from="0" to="1" begin="1.5s" dur="0.8s" fill="freeze"/></ellipse>`;
+    }
+    s+=`<line x1="68" y1="120" x2="132" y2="120" stroke="#9aa7b3" stroke-width="3"/>`;
+    s+=`<path d="M100 122 q-8 12 0 22 q8 -10 0 -22" fill="#f4a63a"><animate attributeName="d" values="M100 122 q-8 12 0 22 q8 -10 0 -22;M100 122 q-9 13 0 24 q9 -11 0 -24;M100 122 q-8 12 0 22 q8 -10 0 -22" dur="0.5s" repeatCount="indefinite"/></path>`;
+    s+=`<path d="M100 126 q-4 8 0 14 q4 -7 0 -14" fill="#f6d24a"/>`;
+    s+=`</svg>`;
+    return s;
+  }
+
+  /* --- 進行ぐあい --- */
+  function setProg(step){
+    document.querySelectorAll("#prog .p").forEach(p=>{
+      const sv=+p.dataset.s; p.classList.remove("on","done");
+      if(step==="done"){ p.classList.add("done"); }
+      else if(sv<step){ p.classList.add("done"); }
+      else if(sv===step){ p.classList.add("on"); }
+    });
+  }
+
+  /* --- ACT 1 --- */
+  function initAct1(){
+    const nm=METAL[cur].name;
+    el("a1metal").textContent=nm; el("lblAcidMetal").textContent=nm; el("lblWaterMetal").textContent=nm;
+    el("tubeAcid").innerHTML=drawTube({metal:cur});
+    el("tubeWater").innerHTML=drawTube({metal:cur});
+    ["tubeAcid","tubeWater"].forEach(id=>{el(id).disabled=false;el(id).classList.add("untapped");});
+    el("resAcid").textContent="タップ"; el("resAcid").className="tube-result";
+    el("resWater").textContent="タップ"; el("resWater").className="tube-result";
+    el("ins1").classList.add("hidden"); el("next1").classList.add("hidden");
+    a1acid=a1water=false;
+  }
+  function tapAcid(){
+    if(a1acid)return; a1acid=true;
+    const b=el("tubeAcid"); b.disabled=true; b.classList.remove("untapped");
+    b.innerHTML=drawTube({metal:cur,liquid:LIQ,bubbling:true,dissolving:true});
+    el("resAcid").textContent="さかんにあわが出た…";
+    setTimeout(()=>{ b.innerHTML=drawTube({liquid:LIQ,gone:true});
+      el("resAcid").textContent="あわを出してとけた！"; el("resAcid").className="tube-result fizz"; checkAct1(); },2100);
+  }
+  function tapWater(){
+    if(a1water)return; a1water=true;
+    const b=el("tubeWater"); b.disabled=true; b.classList.remove("untapped");
+    b.innerHTML=drawTube({metal:cur,liquid:LIQ});
+    el("resWater").textContent="変化しなかった"; el("resWater").className="tube-result none"; checkAct1();
+  }
+  function checkAct1(){
+    if(a1acid&&a1water){
+      el("ins1").innerHTML=`塩酸に入れた金属は<b>あわを出してとけた</b>。水に入れた金属は<b>変化なし</b>。<br>→ 塩酸には、金属を<b>とかすはたらき</b>があるんだね。`;
+      el("ins1").classList.remove("hidden"); el("next1").classList.remove("hidden");
+    }
+  }
+
+  /* --- ACT 2 --- */
+  function goAct2(){
+    el("act2").classList.remove("locked"); setProg(2);
+    el("evapBox").innerHTML=drawEvap(false); el("evapBtn").disabled=false;
+    el("ins2").classList.add("hidden"); el("next2").classList.add("hidden");
+    el("act2").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  function doEvap(){
+    el("evapBtn").disabled=true;
+    el("evapBox").innerHTML=drawEvap(true);
+    setTimeout(()=>{
+      const m=METAL[cur];
+      el("ins2").innerHTML=`金属は消えたのではなく、<b>液の中にとけこんでいた</b>！ 蒸発させると<b>${m.residueName}の固体</b>が出てきたよ。<br>でも…もとの金属（銀色）とは<b>見た目がちがう</b>。本当に同じ金属かな？`;
+      el("ins2").classList.remove("hidden"); el("next2").classList.remove("hidden");
+    },2300);
+  }
+
+  /* --- ACT 3 --- */
+  function goAct3(){
+    el("act3").classList.remove("locked"); setProg(3);
+    el("tubeOrig").innerHTML=drawTube({metal:cur});
+    el("tubeSolid").innerHTML=drawTube({residue:cur});
+    ["tubeOrig","tubeSolid"].forEach(id=>{el(id).disabled=false;el(id).classList.add("untapped");});
+    el("resOrig").textContent="タップ"; el("resOrig").className="tube-result";
+    el("resSolid").textContent="タップ"; el("resSolid").className="tube-result";
+    el("concl").classList.add("hidden"); el("summaryFlow").classList.add("hidden"); el("metalReset").classList.add("hidden");
+    a3orig=a3solid=false;
+    el("act3").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  function tapOrig(){
+    if(a3orig)return; a3orig=true;
+    const b=el("tubeOrig"); b.disabled=true; b.classList.remove("untapped");
+    b.innerHTML=drawTube({metal:cur,liquid:LIQ,bubbling:true,dissolving:true});
+    el("resOrig").textContent="あわが出た…";
+    setTimeout(()=>{ b.innerHTML=drawTube({liquid:LIQ,gone:true});
+      el("resOrig").textContent="あわを出してとけた！"; el("resOrig").className="tube-result fizz"; checkAct3(); },2100);
+  }
+  function tapSolid(){
+    if(a3solid)return; a3solid=true;
+    const b=el("tubeSolid"); b.disabled=true; b.classList.remove("untapped");
+    b.innerHTML=drawTube({residue:cur,liquid:LIQ,residueDissolve:true});
+    el("resSolid").textContent="とけていく…";
+    setTimeout(()=>{ b.innerHTML=drawTube({liquid:LIQ,gone:true});
+      el("resSolid").textContent="あわを出さずにとけた！"; el("resSolid").className="tube-result none"; checkAct3(); },1900);
+  }
+  function checkAct3(){
+    if(a3orig&&a3solid){
+      el("concl").innerHTML=`もとの金属は<b>あわを出して</b>とけたのに、出てきた固体は<b>あわを出さずに</b>とけた。<br>反応のしかたがちがう＝出てきた固体は、もとの金属とは<b class="hl">別のもの</b>に変わっていた！<br>塩酸には、金属を<b>別のものに変化させるはたらき</b>があるんだね。`;
+      el("concl").classList.remove("hidden");
+      el("summaryFlow").innerHTML=flowHTML(); el("summaryFlow").classList.remove("hidden");
+      el("metalReset").classList.remove("hidden");
+      setProg("done");
+    }
+  }
+
+  function flowHTML(){
+    const m=METAL[cur];
+    const blob=`<svg class="mini" viewBox="0 0 40 40"><circle cx="20" cy="22" r="12" fill="${m.blob}"/></svg>`;
+    const powder=`<svg class="mini" viewBox="0 0 40 40"><ellipse cx="20" cy="26" rx="14" ry="6" fill="${m.residue}" stroke="#d9d2c4"/></svg>`;
+    const drop=`<svg class="mini" viewBox="0 0 40 40"><ellipse cx="20" cy="28" rx="15" ry="7" fill="${LIQ}"/></svg>`;
+    return `<div class="flow">
+      <div class="node">${blob}もとの金属</div>
+      <span class="arrow">▶<small>塩酸にとける<br>（あわ）</small></span>
+      <div class="node">${drop}とけた液</div>
+      <span class="arrow">▶<small>水を蒸発</small></span>
+      <div class="node">${powder}別のもの</div>
+    </div>`;
+  }
+
+  /* --- リセット --- */
+  function fullReset(scroll){
+    a1acid=a1water=a3orig=a3solid=false;
+    el("act2").classList.add("locked"); el("act3").classList.add("locked");
+    setProg(1); initAct1();
+    if(scroll) el("act1").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+
+  /* --- イベント --- */
+  el("metalSeg").addEventListener("click",e=>{
+    const b=e.target.closest("button"); if(!b)return;
+    cur=b.dataset.m;
+    document.querySelectorAll("#metalSeg button").forEach(x=>x.classList.toggle("on",x===b));
+    fullReset(true);
+  });
+  el("tubeAcid").addEventListener("click",tapAcid);
+  el("tubeWater").addEventListener("click",tapWater);
+  el("next1").addEventListener("click",goAct2);
+  el("evapBtn").addEventListener("click",doEvap);
+  el("next2").addEventListener("click",goAct3);
+  el("tubeOrig").addEventListener("click",tapOrig);
+  el("tubeSolid").addEventListener("click",tapSolid);
+  el("metalReset").addEventListener("click",()=>fullReset(true));
+
+  fullReset(false);
+})();
+</script>
+</body>
+</html>
