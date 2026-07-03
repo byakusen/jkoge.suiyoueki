@@ -276,6 +276,41 @@
   .flow .arrow{color:var(--blue);font-weight:900;font-size:16px;line-height:1.1;text-align:center;}
   .flow .arrow small{display:block;font-size:9.5px;color:var(--ink-soft);font-weight:700;}
   @media(max-width:560px){.flow .node{width:70px;font-size:11px;}}
+  /* ===================== RESULT MARKS (○/✗) ===================== */
+  .result-mark{
+    position:fixed;transform:translate(-50%,-50%) scale(0.4);opacity:0;
+    pointer-events:none;z-index:9999;
+    transition:opacity .25s ease, transform .3s cubic-bezier(.2,1.4,.4,1);
+  }
+  .result-mark.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+  .result-mark.fade{opacity:0;transition:opacity .5s ease;}
+  .result-mark.maru{width:120px;height:auto;filter:drop-shadow(0 3px 7px rgba(0,0,0,.22));}
+  .result-mark.batsu{
+    font-family:'Zen Maru Gothic',sans-serif;font-weight:900;color:#e5604d;
+    font-size:110px;line-height:1;-webkit-text-stroke:5px #e5604d;
+    text-shadow:0 3px 7px rgba(0,0,0,.18);
+  }
+
+  /* ===================== DRAG & DROP (水よう液あて) ===================== */
+  .drag-help{font-size:13.5px;color:var(--ink-soft);margin:-4px 0 12px;}
+  .palette{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;background:#eef5fb;border:2px dashed #b9d2e8;border-radius:16px;padding:14px;margin-bottom:16px;min-height:62px;}
+  .chip{
+    font-family:'Zen Maru Gothic',sans-serif;font-weight:700;font-size:15px;color:#fff;
+    background:var(--blue);border-radius:12px;padding:11px 18px;cursor:grab;
+    box-shadow:0 3px 8px rgba(23,58,94,.2);user-select:none;-webkit-user-select:none;
+    touch-action:none;transition:transform .1s ease,box-shadow .1s ease;white-space:nowrap;
+  }
+  .chip:active{cursor:grabbing;}
+  .chip.dragging{cursor:grabbing;box-shadow:0 12px 24px rgba(23,58,94,.32);transform:scale(1.06);opacity:.96;}
+  .slot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;}
+  .slot{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;text-align:center;box-shadow:var(--shadow);transition:border-color .15s,background .15s;}
+  .slot-head{font-family:'Zen Maru Gothic',sans-serif;font-weight:700;color:var(--blue-d);font-size:15px;margin-bottom:10px;}
+  .slot-drop{min-height:52px;border:2px dashed #c3d6e8;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:6px;background:#f7fbff;transition:border-color .12s,background .12s;}
+  .slot-drop.drag-over{border-color:var(--blue);background:#e3f0fb;}
+  .slot.correct{border-color:var(--ok);background:#effaf3;}
+  .slot.correct .slot-drop{border-color:#bfe6cf;background:#f2fbf6;}
+  .slot.wrong{border-color:var(--ng);background:#fdf0ee;}
+  .slot.wrong .slot-drop{border-color:#f0c6bf;background:#fdf4f2;}
 
 </style>
 </head>
@@ -324,8 +359,10 @@
       </table>
     </div>
 
-    <div class="section-title"><span class="num">3</span>予想して答え合わせ</div>
-    <div class="answer-grid" id="answers"></div>
+    <div class="section-title"><span class="num">3</span>ボタンを ①〜⑤ にドラッグしよう</div>
+    <p class="drag-help">下のボタンを、あてはまると思う試験管の場所へドラッグ！ ちがったら、また別の場所にうごかせるよ。</p>
+    <div class="palette" id="palette"></div>
+    <div class="slot-grid" id="slotGrid"></div>
 
     <div class="actions">
       <button class="btn primary" id="check">答え合わせ</button>
@@ -524,6 +561,53 @@ function shuffle(arr){
   return a;
 }
 
+/* ===== はなまる（○）・✗ の表示と 正解音 ===== */
+const HANAMARU_IMG = "https://github.com/byakusen/hanamaru/blob/main/hanamaru2.png?raw=true";
+const SEIKAI_SND   = "https://github.com/byakusen/gogelige.quiz/raw/refs/heads/main/quiz_seikai.mp3";
+const seikaiAudio = new Audio(SEIKAI_SND);
+seikaiAudio.preload = "auto";
+let audioUnlocked = false;
+function unlockAudio(){
+  if(audioUnlocked) return; audioUnlocked = true;
+  seikaiAudio.muted = true;
+  const p = seikaiAudio.play();
+  if(p && p.then){ p.then(()=>{ seikaiAudio.pause(); seikaiAudio.currentTime=0; seikaiAudio.muted=false; }).catch(()=>{ seikaiAudio.muted=false; }); }
+  else { seikaiAudio.muted=false; }
+}
+document.addEventListener("pointerdown", unlockAudio, {once:true});
+function playSeikai(){
+  try{ seikaiAudio.currentTime = 0; const p = seikaiAudio.play(); if(p && p.catch) p.catch(()=>{}); }catch(e){}
+}
+// targetEl の中央に ○ か ✗ を表示し、1秒後にフェードアウト
+function showMark(targetEl, correct){
+  if(!targetEl) return;
+  const r = targetEl.getBoundingClientRect();
+  let mark;
+  if(correct){
+    mark = document.createElement("img");
+    mark.src = HANAMARU_IMG; mark.alt = "はなまる";
+    mark.className = "result-mark maru";
+    mark.onerror = function(){ // 画像が読めないときは○文字で代用
+      const alt=document.createElement("div"); alt.textContent="○";
+      alt.className="result-mark batsu"; alt.style.color="#e8709a"; alt.style.webkitTextStroke="5px #e8709a";
+      alt.style.left=mark.style.left; alt.style.top=mark.style.top;
+      document.body.appendChild(alt); requestAnimationFrame(()=>alt.classList.add("show"));
+      setTimeout(()=>alt.classList.add("fade"),1000); setTimeout(()=>alt.remove(),1600);
+      mark.remove();
+    };
+  } else {
+    mark = document.createElement("div");
+    mark.textContent = "✗";
+    mark.className = "result-mark batsu";
+  }
+  mark.style.left = (r.left + r.width/2) + "px";
+  mark.style.top  = (r.top  + r.height/2) + "px";
+  document.body.appendChild(mark);
+  requestAnimationFrame(()=>mark.classList.add("show"));
+  setTimeout(()=>mark.classList.add("fade"), 1000);
+  setTimeout(()=>{ if(mark.parentNode) mark.remove(); }, 1600);
+}
+
 /* ===== タブ切りかえ ===== */
 document.querySelectorAll(".tab").forEach(tab=>{
   tab.addEventListener("click",()=>{
@@ -629,40 +713,117 @@ document.querySelectorAll(".tab").forEach(tab=>{
   }
   function refreshTable(){ document.querySelectorAll("#body-rows td").forEach(renderCell); }
 
-  function buildAnswers(){
-    const box=document.getElementById("answers");
-    box.innerHTML = order.map((_,i)=>{
-      const opts=["<option value=''>えらぶ…</option>"].concat(SOLUTIONS.map(s=>`<option value="${s}">${s}</option>`)).join("");
-      return `<div class="ans-card" data-idx="${i}"><div class="lbl">${MARU[i]} の中身は？</div>
-        <select data-idx="${i}">${opts}</select><div class="mark"></div></div>`;
-    }).join("");
-    box.querySelectorAll("select").forEach(sel=>{
-      sel.addEventListener("change",e=>{ guesses[+e.target.dataset.idx]=e.target.value||null; if(checked) clearMarks(); });
-    });
+  /* ---- ドラッグ＆ドロップ方式の予想エリア ---- */
+  function buildDragUI(){
+    const palette = document.getElementById("palette");
+    const grid = document.getElementById("slotGrid");
+    palette.innerHTML = shuffle(SOLUTIONS).map(s=>`<div class="chip" data-sol="${s}">${s}</div>`).join("");
+    grid.innerHTML = MARU.map((m,i)=>`
+      <div class="slot" data-idx="${i}">
+        <div class="slot-head">${m} の中身は？</div>
+        <div class="slot-drop" data-idx="${i}"></div>
+      </div>`).join("");
+    palette.querySelectorAll(".chip").forEach(c=>c.addEventListener("pointerdown", onChipDown));
   }
-  function clearMarks(){
-    checked=false;
-    document.querySelectorAll("#answers .ans-card").forEach(c=>{
-      c.classList.remove("correct","wrong");
-      const m=c.querySelector(".mark"); m.textContent=""; m.className="mark";
+
+  let drag = null;
+  function onChipDown(e){
+    const chip = e.currentTarget;
+    e.preventDefault();
+    const r = chip.getBoundingClientRect();
+    const fromSlot = chip.closest(".slot-drop");
+    if(fromSlot) clearSlotResult(+fromSlot.dataset.idx);
+    drag = { chip, home: chip.parentElement, offX: e.clientX-r.left, offY: e.clientY-r.top };
+    chip.classList.add("dragging");
+    chip.style.width = r.width+"px"; chip.style.height = r.height+"px";
+    chip.style.position = "fixed"; chip.style.left = r.left+"px"; chip.style.top = r.top+"px"; chip.style.zIndex = "10000";
+    document.body.appendChild(chip);
+    try{ chip.setPointerCapture(e.pointerId); }catch(_){}
+    chip.addEventListener("pointermove", onChipMove);
+    chip.addEventListener("pointerup", onChipUp);
+    chip.addEventListener("pointercancel", onChipUp);
+    clearFeedback();
+  }
+  function onChipMove(e){
+    if(!drag) return;
+    e.preventDefault();
+    drag.chip.style.left = (e.clientX-drag.offX)+"px";
+    drag.chip.style.top  = (e.clientY-drag.offY)+"px";
+    const z = dropZoneAt(e.clientX, e.clientY);
+    document.querySelectorAll(".slot-drop.drag-over").forEach(d=>d.classList.remove("drag-over"));
+    if(z && z.classList.contains("slot-drop")) z.classList.add("drag-over");
+  }
+  function onChipUp(e){
+    if(!drag) return;
+    const chip = drag.chip;
+    const z = dropZoneAt(e.clientX, e.clientY);
+    chip.removeEventListener("pointermove", onChipMove);
+    chip.removeEventListener("pointerup", onChipUp);
+    chip.removeEventListener("pointercancel", onChipUp);
+    document.querySelectorAll(".slot-drop.drag-over").forEach(d=>d.classList.remove("drag-over"));
+    placeChip(chip, z);
+    drag = null;
+  }
+  function dropZoneAt(x,y){
+    const drops = document.querySelectorAll("#slotGrid .slot-drop");
+    for(const d of drops){ const r=d.getBoundingClientRect(); if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom) return d; }
+    const pal = document.getElementById("palette"); const pr = pal.getBoundingClientRect();
+    if(x>=pr.left&&x<=pr.right&&y>=pr.top&&y<=pr.bottom) return pal;
+    return null;
+  }
+  function resetChip(chip){
+    chip.classList.remove("dragging");
+    chip.style.position=""; chip.style.left=""; chip.style.top=""; chip.style.width=""; chip.style.height=""; chip.style.zIndex="";
+  }
+  function placeChip(chip, zone){
+    resetChip(chip);
+    if(!zone){ drag.home.appendChild(chip); return; }
+    if(zone.classList.contains("slot-drop")){
+      const existing = zone.querySelector(".chip");
+      if(existing && existing!==chip){ document.getElementById("palette").appendChild(existing); }
+      zone.appendChild(chip);
+      clearSlotResult(+zone.dataset.idx);
+    } else {
+      zone.appendChild(chip);
+    }
+    clearFeedback();
+  }
+  function clearSlotResult(i){
+    const s = document.querySelector(`#slotGrid .slot[data-idx="${i}"]`);
+    if(s) s.classList.remove("correct","wrong");
+  }
+  function clearFeedback(){ const fb=document.getElementById("feedback"); if(fb){ fb.textContent=""; fb.className="feedback"; } }
+
+  function getAssignment(){
+    return MARU.map((_,i)=>{
+      const chip = document.querySelector(`#slotGrid .slot-drop[data-idx="${i}"] .chip`);
+      return chip ? chip.dataset.sol : null;
     });
-    const fb=document.getElementById("feedback"); fb.textContent=""; fb.className="feedback";
   }
   function checkAnswers(){
-    let correct=0,filled=0;
-    document.querySelectorAll("#answers .ans-card").forEach((card,i)=>{
-      const g=guesses[i], mark=card.querySelector(".mark");
-      card.classList.remove("correct","wrong");
-      if(!g){ mark.textContent=""; mark.className="mark"; return; }
-      filled++;
-      if(g===order[i]){ correct++; card.classList.add("correct"); mark.textContent="○"; mark.className="mark ok"; }
-      else{ card.classList.add("wrong"); mark.textContent="✗"; mark.className="mark ng"; }
+    const asg = getAssignment();
+    const filled = asg.filter(Boolean).length;
+    document.querySelectorAll("#slotGrid .slot").forEach(s=>s.classList.remove("correct","wrong"));
+    const fb = document.getElementById("feedback");
+    if(filled<5){
+      fb.className="feedback some";
+      fb.innerHTML=`まだ入れていない試験管があるよ<span class="small">5本ぜんぶボタンを入れてね</span>`;
+      return;
+    }
+    let correct=0;
+    asg.forEach((sol,i)=>{
+      const slot = document.querySelector(`#slotGrid .slot[data-idx="${i}"]`);
+      if(sol===order[i]){ correct++; slot.classList.add("correct"); showMark(slot, true); }
+      else { slot.classList.add("wrong"); showMark(slot, false); }
     });
-    checked=true;
-    const fb=document.getElementById("feedback");
-    if(filled<5){ fb.className="feedback some"; fb.innerHTML=`まだ予想していない試験管があるよ<span class="small">5本ぜんぶ予想してみよう</span>`; }
-    else if(correct===5){ fb.className="feedback all-ok"; fb.innerHTML=`ぜんぶ正解！ 🎉 よく調べられたね<span class="small">「もう一度」で別の並びにも挑戦しよう</span>`; }
-    else{ fb.className="feedback some"; fb.innerHTML=`5本中 ${correct}本 正解！<span class="small">✗の試験管を、もう一度実験の結果から考えてみよう</span>`; }
+    if(correct===5){
+      playSeikai();
+      fb.className="feedback all-ok";
+      fb.innerHTML=`ぜんぶ正解！ 🎉 よく調べられたね<span class="small">「もう一度」で別の並びにも挑戦しよう</span>`;
+    } else {
+      fb.className="feedback some";
+      fb.innerHTML=`5本中 ${correct}本 正解！<span class="small">✗の試験管を、もう一度実験の結果から考えてみよう</span>`;
+    }
   }
   function runTest(test){
     testsRun.add(test);
@@ -670,10 +831,10 @@ document.querySelectorAll(".tab").forEach(tab=>{
     drawRack(); refreshTable();
   }
   function resetGame(){
-    order=shuffle(SOLUTIONS); testsRun=new Set(); guesses=[null,null,null,null,null]; checked=false;
+    order=shuffle(SOLUTIONS); testsRun=new Set();
     document.querySelectorAll("#tests .test-btn").forEach(b=>b.classList.remove("done"));
-    drawRack(); buildTableSkeleton(); refreshTable(); buildAnswers();
-    const fb=document.getElementById("feedback"); fb.textContent=""; fb.className="feedback";
+    drawRack(); buildTableSkeleton(); refreshTable(); buildDragUI();
+    clearFeedback();
   }
 
   document.getElementById("tests").addEventListener("click",e=>{
@@ -700,11 +861,27 @@ document.querySelectorAll(".tab").forEach(tab=>{
 
   let qIndex=0, score=0, answered=false, current=null;
   let blueTested=false, redTested=false;
+  let lastProp=null, runLen=0;   // 直前の答えと、その連続回数
 
   const blueStrip=document.getElementById("blueStrip");
   const redStrip=document.getElementById("redStrip");
 
   function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  // 同じ答えが続くほど出にくくする重みづけ抽選
+  // ・直前とちがう答え … 重み 1
+  // ・直前と同じ（2回連続になる）… 重み 0.35（＝出にくい）
+  // ・すでに2回続いたあと（3回連続になる）… 重み 0.08（＝さらに出にくい）
+  function pickProp(){
+    const weights = PROP_NAMES.map(p=>{
+      if(p!==lastProp) return 1;
+      return runLen>=2 ? 0.08 : 0.35;
+    });
+    const total = weights.reduce((a,b)=>a+b,0);
+    let r = Math.random()*total;
+    for(let i=0;i<PROP_NAMES.length;i++){ r-=weights[i]; if(r<=0) return PROP_NAMES[i]; }
+    return PROP_NAMES[PROP_NAMES.length-1];
+  }
 
   function setChoicesEnabled(on){
     const c=document.getElementById("choices");
@@ -714,7 +891,8 @@ document.querySelectorAll(".tab").forEach(tab=>{
 
   function newQuestion(){
     answered=false; blueTested=false; redTested=false;
-    const prop = pick(PROP_NAMES);
+    const prop = pickProp();
+    if(prop===lastProp){ runLen++; } else { lastProp=prop; runLen=1; }
     const sol = pick(PROPS[prop].sols);
     current = {prop, sol};
 
@@ -772,6 +950,10 @@ document.querySelectorAll(".tab").forEach(tab=>{
     });
     if(!correct){ btn.classList.remove("reveal"); btn.classList.add("pick-ng"); }
 
+    // はなまる（正解）／✗（不正解）を選たくしの上に表示
+    showMark(document.getElementById("choices"), correct);
+    if(correct) playSeikai();
+
     const p=PROPS[current.prop];
     document.getElementById("qfeedback").innerHTML =
       `<div class="res ${correct?"ok":"ng"}">${correct?"○ 正解！":"✗ ざんねん…"}</div>
@@ -807,7 +989,7 @@ document.querySelectorAll(".tab").forEach(tab=>{
   }
 
   function restart(){
-    qIndex=0; score=0;
+    qIndex=0; score=0; lastProp=null; runLen=0;
     document.getElementById("score").textContent="0";
     document.getElementById("finalArea").innerHTML="";
     document.getElementById("quizArea").style.display="";
@@ -997,6 +1179,8 @@ document.querySelectorAll(".tab").forEach(tab=>{
       el("summaryFlow").innerHTML=flowHTML(); el("summaryFlow").classList.remove("hidden");
       el("metalReset").classList.remove("hidden");
       setProg("done");
+      showMark(el("concl"), true);
+      playSeikai();
     }
   }
 
